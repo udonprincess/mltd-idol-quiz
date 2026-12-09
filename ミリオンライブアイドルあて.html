@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ミリシタ アイドルあてゲーム | 765PRO LIVE THEATER</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', 'sans-serif'],
+            rounded: ['"M PLUS Rounded 1c"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            ivory: '#FDFBF7',
+            princess: '#FF2366',
+            fairy: '#1E78FF',
+            angel: '#F5A623',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* ベース背景：明るく華やかな劇場ステージと控えめなスポットライト・星演出 */
+    body {
+      background-color: #FDFBF7;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(255, 35, 102, 0.08) 0%, transparent 38%),
+        radial-gradient(circle at 88% 10%, rgba(30, 120, 255, 0.08) 0%, transparent 38%),
+        radial-gradient(circle at 50% 0%, rgba(245, 166, 35, 0.09) 0%, transparent 45%),
+        radial-gradient(#e5e0d5 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px;
+      background-attachment: fixed;
+      color: #2D2A32;
+      overflow-x: hidden;
+    }
+
+    /* 3属性グラデーションライン */
+    .tri-gradient-bar {
+      background: linear-gradient(90deg, #FF2366 0%, #FF2366 33.3%, #1E78FF 33.3%, #1E78FF 66.6%, #F5A623 66.6%, #F5A623 100%);
+    }
+    .tri-gradient-smooth {
+      background: linear-gradient(90deg, #FF2366 0%, #1E78FF 50%, #F5A623 100%);
+    }
+
+    /* ヒントカードの3Dフリップアニメーション */
+    .hint-card-container {
+      perspective: 900px;
+    }
+    .hint-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-style: preserve-3d;
+    }
+    .hint-card-container.revealed .hint-card-inner {
+      transform: rotateY(180deg);
+    }
+    .hint-card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 0.85rem;
+    }
+    .hint-card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* 未開示カードのキラキラホバー */
+    .hint-card-front {
+      background: linear-gradient(135deg, #ffffff 0%, #f8f5ef 100%);
+      border: 2px dashed #dcd4c6;
+      transition: all 0.2s ease;
+    }
+    .hint-card-container:not(.revealed):hover .hint-card-front {
+      border-color: #F5A623;
+      background: linear-gradient(135deg, #fffdf9 0%, #fff6e5 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px -6px rgba(245, 166, 35, 0.28);
+    }
+
+    /* ランクスタンプ演出 */
+    @keyframes stampPop {
+      0% { transform: scale(2.6) rotate(-18deg); opacity: 0; }
+      65% { transform: scale(0.92) rotate(-6deg); opacity: 1; }
+      82% { transform: scale(1.06) rotate(-8deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-7deg); opacity: 1; }
+    }
+    .animate-stamp {
+      animation: stampPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 誤答時のシェイク演出 */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .animate-shake {
+      animation: shake 0.38s ease-in-out;
+    }
+
+    /* カスタムスクロールバー */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f3efe6;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #d3cab8;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #b9ae9a;
+    }
+
+    /* 紙吹雪キャンバス */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 60;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-pink-200 selection:text-pink-900">
+
+  <!-- 紙吹雪用キャンバス -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- トップの3属性アクセントライン -->
+  <div class="h-1.5 w-full tri-gradient-bar sticky top-0 z-40"></div>
+
+  <!-- ヘッダー -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-stone-200/80 sticky top-1.5 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <!-- タイトルロゴ -->
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl tri-gradient-smooth p-0.5 shadow-sm shrink-0">
+            <div class="w-full h-full bg-white rounded-[10px] flex items-center justify-center">
+              <i class="fa-solid fa-star text-amber-400 text-lg drop-shadow-sm"></i>
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded bg-stone-100 text-stone-500">765PRO LIVE THEATER</span>
+            </div>
+            <h1 class="font-rounded font-black text-base sm:text-xl tracking-tight text-stone-800 leading-tight">
+              ミリシタ アイドルあてゲーム
+            </h1>
+          </div>
+        </div>
+
+        <!-- モード切替 & モーダルボタン -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <!-- モード切替 -->
+          <div class="inline-flex bg-stone-100 p-1 rounded-xl border border-stone-200/70">
+            <button id="btn-mode-free" onclick="switchMode('free')" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all">
+              フリーモード
+            </button>
+            <button id="btn-mode-challenge" onclick="switchMode('challenge')" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all">
+              <i class="fa-solid fa-trophy text-amber-500 mr-1"></i>5問チャレンジ
+            </button>
+          </div>
+
+          <!-- ルール・ランク表 -->
+          <button onclick="openModal('rules-modal')" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-white border border-stone-200 hover:border-amber-400 hover:bg-amber-50/50 text-stone-700 text-xs sm:text-sm font-bold transition-all shadow-xs flex items-center gap-1.5">
+            <i class="fa-solid fa-circle-info text-blue-500"></i>
+            <span class="hidden sm:inline">ルール・ランク表</span>
+            <span class="sm:hidden">ルール</span>
+          </button>
+
+          <!-- 成績履歴 -->
+          <button onclick="openModal('history-modal')" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-white border border-stone-200 hover:border-pink-400 hover:bg-pink-50/50 text-stone-700 text-xs sm:text-sm font-bold transition-all shadow-xs flex items-center gap-1.5">
+            <i class="fa-solid fa-chart-simple text-pink-500"></i>
+            <span class="hidden sm:inline">成績履歴</span>
+            <span class="sm:hidden">履歴</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ステータスバー -->
+      <div class="mt-2.5 pt-2 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-4">
+          <div class="flex items-center gap-1.5 bg-stone-50 px-2.5 py-1 rounded-lg border border-stone-200/60">
+            <span class="text-stone-400 font-bold text-xs">SCORE</span>
+            <span id="stat-score" class="font-rounded font-black text-stone-800 text-sm sm:text-base">0</span>
+          </div>
+          <div class="flex items-center gap-1.5 bg-stone-50 px-2.5 py-1 rounded-lg border border-stone-200/60">
+            <span class="text-stone-400 font-bold text-xs">正解</span>
+            <span id="stat-correct" class="font-rounded font-black text-emerald-600 text-sm sm:text-base">0</span>
+          </div>
+          <div class="flex items-center gap-1.5 bg-stone-50 px-2.5 py-1 rounded-lg border border-stone-200/60">
+            <span class="text-stone-400 font-bold text-xs">連続</span>
+            <span id="stat-streak" class="font-rounded font-black text-amber-500 text-sm sm:text-base">0</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div id="progress-badge" class="flex items-center gap-1.5 bg-indigo-50/80 text-indigo-700 px-3 py-1 rounded-full font-bold text-xs border border-indigo-100">
+            <i class="fa-solid fa-users text-indigo-500"></i>
+            <span id="stat-progress">出題済み: 0 / 52人</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+    <!-- 現在の予想獲得ランク & コントロールバナー -->
+    <section class="bg-white rounded-2xl border border-stone-200/80 shadow-sm p-3.5 sm:p-5 mb-5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <!-- 左：現在の予想ランク表示 -->
+        <div class="flex items-center gap-3.5">
+          <div id="current-rank-badge" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex flex-col items-center justify-center shadow-md shrink-0 transition-all duration-300 bg-gradient-to-br from-amber-400 via-yellow-500 to-amber-600 text-white border-2 border-amber-200">
+            <span class="text-[10px] font-bold tracking-widest opacity-90 leading-none">RANK</span>
+            <span id="current-rank-letter" class="font-rounded font-black text-3xl sm:text-4xl leading-none mt-0.5">SS</span>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold text-stone-400 uppercase tracking-wider">今正解すると</span>
+              <span id="current-rank-title" class="text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">伝説のプロデューサー</span>
+            </div>
+            <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-stone-600">
+              <span>開示ヒント：<strong id="revealed-count-text" class="text-stone-900 font-rounded text-base">1</strong> / 13</span>
+              <span>獲得予定：<strong id="expected-points-text" class="text-pink-600 font-rounded text-base">1000</strong> pt</span>
+              <span id="wrong-count-wrapper" class="hidden text-rose-600 font-bold">
+                <i class="fa-solid fa-xmark mr-0.5"></i>誤答: <span id="wrong-count-text">0</span>回
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右：アクションボタン群 -->
+        <div id="play-controls" class="flex flex-wrap items-center gap-2">
+          <button id="btn-next-hint" onclick="revealNextRecommended()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white font-bold text-sm shadow-sm hover:shadow transition-all active:scale-95 flex items-center justify-center gap-2">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>おすすめ順に次のヒントを開く</span>
+          </button>
+          <button id="btn-reveal-all" onclick="revealAllHints()" class="px-3.5 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs sm:text-sm transition-all active:scale-95 flex items-center gap-1.5">
+            <i class="fa-solid fa-eye"></i>
+            <span>すべて開示</span>
+          </button>
+          <button id="btn-give-up" onclick="giveUp()" class="px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold text-xs sm:text-sm transition-all active:scale-95 flex items-center gap-1.5">
+            <i class="fa-solid fa-flag"></i>
+            <span>ギブアップ</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 誤答フィードバックバナー -->
+      <div id="feedback-banner" class="hidden mt-3.5 px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-bold flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-circle-exclamation text-rose-500 text-base"></i>
+          <span id="feedback-message">残念！違います。</span>
+        </div>
+        <span class="text-xs font-medium text-rose-500">追加ヒントを開いて再挑戦できます</span>
+      </div>
+    </section>
+
+    <!-- 正解・ギブアップ時の結果パネル（通常時は非表示） -->
+    <section id="result-panel" class="hidden mb-6 bg-white rounded-2xl border-2 border-amber-300 shadow-lg overflow-hidden">
+      <div id="result-header-bar" class="px-5 py-4 bg-gradient-to-r from-amber-50 via-white to-pink-50 border-b border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <!-- ランクスタンプ -->
+          <div id="result-stamp" class="w-20 h-20 rounded-2xl flex flex-col items-center justify-center shadow-md border-4 shrink-0 animate-stamp">
+            <span class="text-[10px] font-bold tracking-widest opacity-90">RANK</span>
+            <span id="result-rank-letter" class="font-rounded font-black text-4xl leading-none">SS</span>
+          </div>
+          <div>
+            <div id="result-status-label" class="text-xs sm:text-sm font-black tracking-wider uppercase text-emerald-600 mb-0.5">
+              <i class="fa-solid fa-sparkles mr-1"></i>正解！プロデュース大成功！
+            </div>
+            <div class="flex flex-wrap items-baseline gap-2">
+              <h2 id="result-idol-name" class="font-rounded font-black text-2xl sm:text-3xl text-stone-900">天海春香</h2>
+              <span id="result-idol-kana" class="text-xs sm:text-sm text-stone-500 font-medium">あまみはるか</span>
+              <span id="result-idol-type-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold text-white bg-princess">Princess</span>
+            </div>
+            <div id="result-detail-text" class="mt-1 text-xs sm:text-sm text-stone-600 font-medium">
+              開示ヒント: 2/13 ・ 獲得スコア: +1000 pt（伝説のプロデューサー）
+            </div>
+            <div id="result-wrong-note" class="hidden mt-1 text-xs font-bold text-rose-500">
+              ※誤答が3回以上あったため、スコアが減点されています
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-next-question" onclick="nextQuestion()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-pink-500 via-purple-500 to-blue-500 hover:opacity-95 text-white font-rounded font-black text-base shadow-md hover:shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2">
+            <span id="btn-next-label">次の問題へ</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 全プロフィール一覧（結果表示時） -->
+      <div class="p-4 sm:p-5 bg-stone-50/50">
+        <div class="text-xs font-bold text-stone-400 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+          <i class="fa-solid fa-id-card text-amber-500"></i>
+          <span>アイドルプロフィール全公開</span>
+        </div>
+        <div id="result-profile-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5">
+          <!-- JSで生成 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 2カラムメインエリア：左（ヒントカード13枚） / 右（アイドル解答パネル） -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- 左カラム：プロフィールヒントカード (7/12) -->
+      <section class="lg:col-span-7 bg-white rounded-2xl border border-stone-200/80 shadow-sm p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3.5">
+          <h2 class="font-rounded font-black text-base sm:text-lg text-stone-800 flex items-center gap-2">
+            <i class="fa-solid fa-layer-group text-amber-500"></i>
+            <span>プロフィールヒント（全13項目）</span>
+          </h2>
+          <span class="text-xs text-stone-400 font-medium hidden sm:inline">カードをクリックして個別にめくれます</span>
+        </div>
+
+        <div id="hints-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+          <!-- JSで13枚のヒントカードを生成 -->
+        </div>
+      </section>
+
+      <!-- 右カラム：解答パネル (5/12) -->
+      <section id="answer-section" class="lg:col-span-5 bg-white rounded-2xl border border-stone-200/80 shadow-sm p-4 sm:p-5 lg:sticky lg:top-32">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-rounded font-black text-base sm:text-lg text-stone-800 flex items-center gap-2">
+            <i class="fa-solid fa-microphone-lines text-pink-500"></i>
+            <span>アイドルを解答する</span>
+          </h2>
+          <span id="candidate-count" class="text-xs font-bold text-stone-400">52人表示中</span>
+        </div>
+
+        <!-- 検索ボックス -->
+        <div class="relative mb-3">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-sm"></i>
+          <input
+            id="idol-search"
+            type="text"
+            placeholder="名前・よみがなで検索（例：はるか、しずか）"
+            autocomplete="off"
+            class="w-full pl-9 pr-9 py-2.5 rounded-xl bg-stone-50 border border-stone-200 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100 outline-none text-sm transition-all"
+          >
+          <button id="btn-clear-search" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-1">
+            <i class="fa-solid fa-circle-xmark"></i>
+          </button>
+        </div>
+
+        <!-- 属性フィルター -->
+        <div class="grid grid-cols-4 gap-1.5 mb-3">
+          <button onclick="setTypeFilter('ALL')" data-filter="ALL" class="filter-btn py-1.5 rounded-lg text-xs font-bold border transition-all">すべて</button>
+          <button onclick="setTypeFilter('Princess')" data-filter="Princess" class="filter-btn py-1.5 rounded-lg text-xs font-bold border transition-all">Princess</button>
+          <button onclick="setTypeFilter('Fairy')" data-filter="Fairy" class="filter-btn py-1.5 rounded-lg text-xs font-bold border transition-all">Fairy</button>
+          <button onclick="setTypeFilter('Angel')" data-filter="Angel" class="filter-btn py-1.5 rounded-lg text-xs font-bold border transition-all">Angel</button>
+        </div>
+
+        <!-- 候補リスト -->
+        <div id="idol-candidates" class="custom-scroll max-h-[310px] sm:max-h-[360px] overflow-y-auto grid grid-cols-2 gap-1.5 pr-1 mb-3.5">
+          <!-- JSで52人の候補ボタンを生成 -->
+        </div>
+
+        <!-- 選択中アイドル & 回答ボタン -->
+        <div class="pt-3 border-t border-stone-100">
+          <div class="flex items-center justify-between mb-2 text-xs">
+            <span class="text-stone-400 font-bold">選択中のアイドル</span>
+            <span id="selected-idol-display" class="font-rounded font-black text-stone-700 text-sm">未選択</span>
+          </div>
+          <button
+            id="btn-submit-answer"
+            onclick="submitAnswer()"
+            disabled
+            class="w-full py-3 rounded-xl font-rounded font-black text-base transition-all flex items-center justify-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed bg-gradient-to-r from-princess via-fairy to-angel text-white shadow-md hover:shadow-lg active:scale-[0.99]"
+          >
+            <i class="fa-solid fa-check-circle"></i>
+            <span>このアイドルで回答する！</span>
+          </button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- フッター -->
+  <footer class="mt-auto py-4 text-center text-xs text-stone-400 border-t border-stone-200/60 bg-white/60">
+    765PRO LIVE THEATER - ミリシタ アイドルあてゲーム（全52名収録）
+  </footer>
+
+  <!-- モーダル：ルール・ランク表 -->
+  <div id="rules-modal" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="closeModalOnBackdrop(event, 'rules-modal')">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[88vh] overflow-y-auto shadow-2xl border border-stone-200 p-5 sm:p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-stone-100">
+        <h3 class="font-rounded font-black text-lg text-stone-800 flex items-center gap-2">
+          <i class="fa-solid fa-book-open text-blue-500"></i>
+          <span>遊び方・ランク判定基準</span>
+        </h3>
+        <button onclick="closeModal('rules-modal')" class="w-8 h-8 rounded-full hover:bg-stone-100 flex items-center justify-center text-stone-500">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-4 text-sm text-stone-600">
+        <div>
+          <h4 class="font-bold text-stone-800 mb-1">基本ルール</h4>
+          <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm">
+            <li>765プロライブ劇場のアイドル52人の中からランダムに1人が出題されます。</li>
+            <li>最初は「タイプ」の1項目だけが開示されています。</li>
+            <li>「おすすめ順に次のヒントを開く」ボタン、または13枚のヒントカードから<strong>任意のカードを直接クリック</strong>してヒントを開示できます。</li>
+            <li>少ないヒント数で正解するほど高ランク＆高スコアを獲得できます！</li>
+            <li>誤答すると1回につき <strong>-50pt</strong> のペナルティ（最低10pt保証）がつきますが、そのまま追加ヒントを開いて再挑戦可能です。</li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-stone-800 mb-2">ランク判定基準（開示ヒント数）</h4>
+          <div class="space-y-1.5 text-xs sm:text-sm">
+            <div class="flex items-center justify-between p-2 rounded-lg bg-amber-50 border border-amber-200">
+              <span class="font-rounded font-black text-amber-600">SS ランク（伝説のプロデューサー）</span>
+              <span class="font-bold text-stone-700">1〜2個開示 / 1000pt</span>
+            </div>
+            <div class="flex items-center justify-between p-2 rounded-lg bg-pink-50 border border-pink-200">
+              <span class="font-rounded font-black text-pink-600">S ランク（敏腕プロデューサー）</span>
+              <span class="font-bold text-stone-700">3〜4個開示 / 800pt</span>
+            </div>
+            <div class="flex items-center justify-between p-2 rounded-lg bg-blue-50 border border-blue-200">
+              <span class="font-rounded font-black text-blue-600">A ランク（一人前プロデューサー）</span>
+              <span class="font-bold text-stone-700">5〜6個開示 / 600pt</span>
+            </div>
+            <div class="flex items-center justify-between p-2 rounded-lg bg-emerald-50 border border-emerald-200">
+              <span class="font-rounded font-black text-emerald-600">B ランク（中堅プロデューサー）</span>
+              <span class="font-bold text-stone-700">7〜9個開示 / 400pt</span>
+            </div>
+            <div class="flex items-center justify-between p-2 rounded-lg bg-purple-50 border border-purple-200">
+              <span class="font-rounded font-black text-purple-600">C ランク（新人プロデューサー）</span>
+              <span class="font-bold text-stone-700">10〜12個開示 / 200pt</span>
+            </div>
+            <div class="flex items-center justify-between p-2 rounded-lg bg-stone-100 border border-stone-200">
+              <span class="font-rounded font-black text-stone-600">D ランク（見習いP・全開示クリア）</span>
+              <span class="font-bold text-stone-700">13個全開示 / 100pt</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-5 text-right">
+        <button onclick="closeModal('rules-modal')" class="px-5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-white font-bold text-sm">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル：成績履歴 -->
+  <div id="history-modal" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="closeModalOnBackdrop(event, 'history-modal')">
+    <div class="bg-white rounded-2xl max-w-xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-stone-200 p-5 sm:p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-stone-100 shrink-0">
+        <h3 class="font-rounded font-black text-lg text-stone-800 flex items-center gap-2">
+          <i class="fa-solid fa-chart-simple text-pink-500"></i>
+          <span>プロデュース成績履歴</span>
+        </h3>
+        <button onclick="closeModal('history-modal')" class="w-8 h-8 rounded-full hover:bg-stone-100 flex items-center justify-center text-stone-500">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- ランク別集計 -->
+      <div id="history-rank-summary" class="grid grid-cols-6 gap-1.5 my-3.5 shrink-0">
+        <!-- JSで生成 -->
+      </div>
+
+      <!-- 履歴リスト -->
+      <div id="history-list" class="custom-scroll flex-1 overflow-y-auto space-y-2 pr-1 min-h-[160px]">
+        <!-- JSで生成 -->
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between shrink-0">
+        <button onclick="clearHistory()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-all">
+          <i class="fa-solid fa-trash-can mr-1"></i>履歴をリセット
+        </button>
+        <button onclick="closeModal('history-modal')" class="px-5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-white font-bold text-sm">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル：5問チャレンジ 結果サマリー -->
+  <div id="challenge-summary-modal" class="hidden fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border-2 border-amber-300 p-5 sm:p-6 text-center">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-black mb-2">
+        <i class="fa-solid fa-trophy"></i>
+        <span>5問チャレンジ 結果発表</span>
+      </div>
+      <h3 class="font-rounded font-black text-2xl text-stone-800 mb-3">お疲れ様でした、プロデューサー！</h3>
+
+      <div class="flex flex-col items-center justify-center my-4">
+        <div id="challenge-final-rank-badge" class="w-24 h-24 rounded-2xl flex flex-col items-center justify-center shadow-lg border-4 animate-stamp">
+          <span class="text-[10px] font-bold tracking-widest opacity-90">総合RANK</span>
+          <span id="challenge-final-rank" class="font-rounded font-black text-5xl leading-none">SS</span>
+        </div>
+        <p id="challenge-final-title" class="mt-2.5 font-rounded font-bold text-base text-stone-700">伝説のプロデューサー</p>
+        <p id="challenge-final-score" class="mt-1 font-rounded font-black text-2xl text-pink-600">0 pt</p>
+      </div>
+
+      <div id="challenge-results-list" class="text-left space-y-2 my-4">
+        <!-- JSで5問の内訳を表示 -->
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5 mt-5">
+        <button onclick="startChallengeMode()" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-white font-rounded font-black text-sm shadow-md hover:opacity-95 transition-all">
+          <i class="fa-solid fa-rotate-right mr-1"></i>もう一度5問チャレンジ
+        </button>
+        <button onclick="switchMode('free'); closeModal('challenge-summary-modal');" class="flex-1 py-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-rounded font-bold text-sm transition-all">
+          フリーモードへ戻る
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 52人分の正確なアイドルプロフィールデータ
+    // =========================================================================
+    const IDOLS = [
+      { id: 1, name: "天海春香", kana: "あまみはるか", type: "Princess", age: "17歳", birthday: "04/03", zodiac: "牡羊座", blood: "O型", height: "158cm", weight: "46kg", b: 83, w: 56, h: 82, hand: "右", birthplace: "神奈川県", hobby: "カラオケ、長電話", skill: "お菓子作り", favorite: "歌うこと", cv: "中村繪里子" },
+      { id: 2, name: "エミリー", kana: "えみりー", type: "Princess", age: "13歳", birthday: "01/08", zodiac: "山羊座", blood: "A型", height: "156cm", weight: "41kg", b: 74, w: 54, h: 76, hand: "右", birthplace: "イギリス", hobby: "かるた遊び", skill: "日本舞踊", favorite: "抹茶", cv: "郁原ゆう" },
+      { id: 3, name: "春日未来", kana: "かすがみらい", type: "Princess", age: "14歳", birthday: "06/28", zodiac: "蟹座", blood: "O型", height: "156cm", weight: "42kg", b: 78, w: 54, h: 77, hand: "右", birthplace: "東京都", hobby: "可愛い髪留めを集めること", skill: "歌うこと", favorite: "ライブ", cv: "山崎はるか" },
+      { id: 4, name: "我那覇響", kana: "がなはひびき", type: "Princess", age: "16歳", birthday: "10/10", zodiac: "天秤座", blood: "A型", height: "152cm", weight: "41kg", b: 83, w: 56, h: 80, hand: "右", birthplace: "沖縄県", hobby: "編み物、卓球", skill: "家事全般", favorite: "散歩、動物", cv: "沼倉愛美" },
+      { id: 5, name: "菊地真", kana: "きくちまこと", type: "Princess", age: "17歳", birthday: "08/29", zodiac: "乙女座", blood: "O型", height: "159cm", weight: "44kg", b: 75, w: 57, h: 78, hand: "右", birthplace: "静岡県", hobby: "スポーツ全般", skill: "空手、ダンス", favorite: "ぬいぐるみ", cv: "平田宏美" },
+      { id: 6, name: "高坂海美", kana: "こうさかうみ", type: "Princess", age: "16歳", birthday: "08/10", zodiac: "獅子座", blood: "O型", height: "155cm", weight: "45kg", b: 82, w: 57, h: 84, hand: "右", birthplace: "千葉県", hobby: "ボルダリング", skill: "バレエ", favorite: "女子力！", cv: "上田麗奈" },
+      { id: 7, name: "佐竹美奈子", kana: "さたけみなこ", type: "Princess", age: "18歳", birthday: "03/22", zodiac: "牡羊座", blood: "O型", height: "158cm", weight: "45kg", b: 86, w: 54, h: 82, hand: "右", birthplace: "東京都", hobby: "格闘ゲーム", skill: "料理", favorite: "友達との長電話", cv: "大関英里" },
+      { id: 8, name: "高山紗代子", kana: "たかやまさよこ", type: "Princess", age: "17歳", birthday: "12/29", zodiac: "山羊座", blood: "A型", height: "156cm", weight: "42kg", b: 82, w: 55, h: 80, hand: "右", birthplace: "茨城県", hobby: "ハリネズミの飼育、日記", skill: "一晩寝ると元気になれる", favorite: "友達、アイドル仲間、たい焼き", cv: "駒形友梨" },
+      { id: 9, name: "田中琴葉", kana: "たなかことは", type: "Princess", age: "18歳", birthday: "10/05", zodiac: "天秤座", blood: "A型", height: "157cm", weight: "44kg", b: 79, w: 55, h: 78, hand: "右", birthplace: "東京都", hobby: "お風呂", skill: "フェンシング", favorite: "アイス", cv: "種田梨沙" },
+      { id: 10, name: "徳川まつり", kana: "とくがわまつり", type: "Princess", age: "19歳", birthday: "02/04", zodiac: "水瓶座", blood: "AB型", height: "163cm", weight: "44kg", b: 85, w: 59, h: 85, hand: "右", birthplace: "愛知県", hobby: "漫画あつめ", skill: "演技", favorite: "焼きマシュマロ、ウミウシ", cv: "諏訪彩花" },
+      { id: 11, name: "中谷育", kana: "なかたにいく", type: "Princess", age: "10歳", birthday: "12/16", zodiac: "射手座", blood: "B型", height: "142cm", weight: "37kg", b: 72, w: 52, h: 73, hand: "右", birthplace: "東京都", hobby: "アニメ鑑賞", skill: "早起き", favorite: "おかあさん", cv: "原嶋あかり" },
+      { id: 12, name: "七尾百合子", kana: "ななおゆりこ", type: "Princess", age: "15歳", birthday: "03/18", zodiac: "魚座", blood: "B型", height: "154cm", weight: "41kg", b: 78, w: 56, h: 80, hand: "右", birthplace: "東京都", hobby: "読書", skill: "ペン回し", favorite: "おはぎ", cv: "伊藤美来" },
+      { id: 13, name: "萩原雪歩", kana: "はぎわらゆきほ", type: "Princess", age: "17歳", birthday: "12/24", zodiac: "山羊座", blood: "A型", height: "155cm", weight: "42kg", b: 81, w: 56, h: 81, hand: "右", birthplace: "東京都", hobby: "MY詩集を書くこと", skill: "日本茶をいれること", favorite: "ブログ", cv: "浅倉杏美" },
+      { id: 14, name: "福田のり子", kana: "ふくだのりこ", type: "Princess", age: "18歳", birthday: "03/30", zodiac: "牡羊座", blood: "A型", height: "164cm", weight: "48kg", b: 87, w: 58, h: 87, hand: "右", birthplace: "東京都", hobby: "格闘技観戦", skill: "バイクの運転", favorite: "焼肉", cv: "浜崎奈々" },
+      { id: 15, name: "松田亜利沙", kana: "まつだありさ", type: "Princess", age: "16歳", birthday: "06/07", zodiac: "双子座", blood: "AB型", height: "154cm", weight: "40kg", b: 81, w: 54, h: 80, hand: "右", birthplace: "東京都", hobby: "アイドルのデータ集め、カメラ", skill: "アイドルの変装を見破れる", favorite: "ファミレスのデザート", cv: "村川梨衣" },
+      { id: 16, name: "矢吹可奈", kana: "やぶきかな", type: "Princess", age: "14歳", birthday: "08/18", zodiac: "獅子座", blood: "A型", height: "155cm", weight: "43kg", b: 77, w: 54, h: 76, hand: "右", birthplace: "神奈川県", hobby: "なんでも歌にすること", skill: "合唱", favorite: "屋上で歌うこと", cv: "木戸衣吹" },
+      { id: 17, name: "横山奈緒", kana: "よこやまなお", type: "Princess", age: "17歳", birthday: "02/12", zodiac: "水瓶座", blood: "O型", height: "159cm", weight: "46kg", b: 84, w: 57, h: 83, hand: "右", birthplace: "大阪府", hobby: "銭湯＆温泉巡り", skill: "スタミナがある", favorite: "友達とおしゃべり", cv: "渡部優衣" },
+      { id: 18, name: "秋月律子", kana: "あきづきりつこ", type: "Fairy", age: "19歳", birthday: "06/23", zodiac: "蟹座", blood: "A型", height: "156cm", weight: "43kg", b: 85, w: 57, h: 85, hand: "右", birthplace: "東京都", hobby: "資格取得、ボランティア", skill: "分析・実践", favorite: "ゲーム、小説", cv: "若林直美" },
+      { id: 19, name: "如月千早", kana: "きさらぎちはや", type: "Fairy", age: "16歳", birthday: "02/25", zodiac: "魚座", blood: "A型", height: "162cm", weight: "41kg", b: 72, w: 55, h: 78, hand: "右", birthplace: "東京都", hobby: "音楽鑑賞、写真", skill: "歌", favorite: "トレーニング", cv: "今井麻美" },
+      { id: 20, name: "北沢志保", kana: "きたざわしほ", type: "Fairy", age: "14歳", birthday: "01/18", zodiac: "山羊座", blood: "A型", height: "161cm", weight: "46kg", b: 83, w: 56, h: 84, hand: "右", birthplace: "東京都", hobby: "お気に入りの絵本を探すこと", skill: "記憶力、集中力が高い", favorite: "ぬいぐるみ", cv: "雨宮天" },
+      { id: 21, name: "四条貴音", kana: "しじょうたかね", type: "Fairy", age: "18歳", birthday: "01/21", zodiac: "水瓶座", blood: "B型", height: "169cm", weight: "49kg", b: 90, w: 62, h: 92, hand: "右", birthplace: "京都府？", hobby: "天体観測、歴史", skill: "直感", favorite: "ラーメン", cv: "原由実" },
+      { id: 22, name: "ジュリア", kana: "じゅりあ", type: "Fairy", age: "16歳", birthday: "09/26", zodiac: "天秤座", blood: "O型", height: "157cm", weight: "43kg", b: 79, w: 54, h: 80, hand: "左", birthplace: "福岡県", hobby: "なし", skill: "ギター", favorite: "パンクロック", cv: "愛美" },
+      { id: 23, name: "白石紬", kana: "しらいしつむぎ", type: "Fairy", age: "17歳", birthday: "05/29", zodiac: "双子座", blood: "AB型", height: "160cm", weight: "45kg", b: 82, w: 56, h: 83, hand: "右", birthplace: "石川県", hobby: "庭園、甘味処巡り", skill: "着物の着付け、三味線", favorite: "和スイーツ", cv: "南早紀" },
+      { id: 24, name: "周防桃子", kana: "すおうももこ", type: "Fairy", age: "11歳", birthday: "11/06", zodiac: "蠍座", blood: "B型", height: "140cm", weight: "35kg", b: 73, w: 53, h: 74, hand: "右", birthplace: "東京都", hobby: "かわいいシール集め", skill: "演技や台詞の暗記", favorite: "ホットケーキ", cv: "渡部恵子" },
+      { id: 25, name: "天空橋朋花", kana: "てんくうばしともか", type: "Fairy", age: "15歳", birthday: "11/11", zodiac: "蠍座", blood: "AB型", height: "156cm", weight: "41kg", b: 80, w: 56, h: 79, hand: "左", birthplace: "東京都", hobby: "ファンに喜んでもらうこと", skill: "口げんか、礼儀作法", favorite: "かわいい扇子", cv: "小岩井ことり" },
+      { id: 26, name: "所恵美", kana: "ところめぐみ", type: "Fairy", age: "16歳", birthday: "04/15", zodiac: "牡羊座", blood: "O型", height: "159cm", weight: "47kg", b: 88, w: 56, h: 85, hand: "右", birthplace: "埼玉県", hobby: "カラオケ", skill: "人の誕生日を覚えること", favorite: "友達、ドリンクバー", cv: "藤井ゆきよ" },
+      { id: 27, name: "永吉昴", kana: "ながよしすばる", type: "Fairy", age: "15歳", birthday: "09/20", zodiac: "乙女座", blood: "B型", height: "154cm", weight: "41kg", b: 79, w: 59, h: 78, hand: "左", birthplace: "東京都", hobby: "野球", skill: "変化球、家事全般", favorite: "アイドル", cv: "斉藤佑圭" },
+      { id: 28, name: "二階堂千鶴", kana: "にかいどうちづる", type: "Fairy", age: "21歳", birthday: "10/21", zodiac: "天秤座", blood: "B型", height: "165cm", weight: "50kg", b: 85, w: 58, h: 86, hand: "右", birthplace: "東京都", hobby: "カフェでアパレル誌チェック", skill: "人の名前と顔を忘れない", favorite: "憧れの目で見られること", cv: "野村香菜子" },
+      { id: 29, name: "舞浜歩", kana: "まいはまあゆむ", type: "Fairy", age: "19歳", birthday: "07/23", zodiac: "獅子座", blood: "A型", height: "158cm", weight: "49.9kg", b: 86, w: 60, h: 88, hand: "右", birthplace: "愛媛県", hobby: "ショッピング", skill: "ダンス", favorite: "わさび", cv: "戸田めぐみ" },
+      { id: 30, name: "真壁瑞希", kana: "まかべみずき", type: "Fairy", age: "17歳", birthday: "01/27", zodiac: "水瓶座", blood: "B型", height: "160cm", weight: "43kg", b: 73, w: 54, h: 77, hand: "右", birthplace: "神奈川県", hobby: "手品", skill: "バトントワリング", favorite: "クロスワードパズル", cv: "阿部里果" },
+      { id: 31, name: "水瀬伊織", kana: "みなせいおり", type: "Fairy", age: "15歳", birthday: "05/05", zodiac: "牡牛座", blood: "AB型", height: "153cm", weight: "40kg", b: 77, w: 54, h: 79, hand: "右", birthplace: "東京都", hobby: "海外旅行、食べ歩き", skill: "ショッピング", favorite: "果汁100%オレンジジュース", cv: "釘宮理恵" },
+      { id: 32, name: "最上静香", kana: "もがみしずか", type: "Fairy", age: "14歳", birthday: "09/14", zodiac: "乙女座", blood: "A型", height: "162cm", weight: "44kg", b: 76, w: 53, h: 77, hand: "右", birthplace: "埼玉県", hobby: "テニス", skill: "ピアノ", favorite: "うどん", cv: "田所あずさ" },
+      { id: 33, name: "百瀬莉緒", kana: "ももせりお", type: "Fairy", age: "23歳", birthday: "11/21", zodiac: "蠍座", blood: "A型", height: "168cm", weight: "46kg", b: 84, w: 57, h: 84, hand: "右", birthplace: "広島県", hobby: "ヨガエクササイズ", skill: "メイク", favorite: "可愛くてセクシーな服", cv: "山口立花子" },
+      { id: 34, name: "ロコ", kana: "ろこ", type: "Fairy", age: "15歳", birthday: "03/01", zodiac: "魚座", blood: "AB型", height: "154cm", weight: "42kg", b: 78, w: 57, h: 77, hand: "右", birthplace: "東京都", hobby: "物を作ること", skill: "目を閉じたまま歩ける", favorite: "ハト", cv: "中村温姫" },
+      { id: 35, name: "伊吹翼", kana: "いぶきつばさ", type: "Angel", age: "14歳", birthday: "07/30", zodiac: "獅子座", blood: "B型", height: "158cm", weight: "43kg", b: 85, w: 52, h: 82, hand: "左", birthplace: "東京都", hobby: "遊びの計画をたてること", skill: "じゃんけん", favorite: "ビーフステーキ", cv: "Machico" },
+      { id: 36, name: "大神環", kana: "おおがみたまき", type: "Angel", age: "12歳", birthday: "04/29", zodiac: "牡牛座", blood: "B型", height: "147cm", weight: "39kg", b: 76, w: 51, h: 77, hand: "右", birthplace: "香川県", hobby: "探検", skill: "石切り", favorite: "アスレチックランド", cv: "稲川英里" },
+      { id: 37, name: "北上麗花", kana: "きたかみれいか", type: "Angel", age: "20歳", birthday: "05/17", zodiac: "牡牛座", blood: "A型", height: "164cm", weight: "47kg", b: 84, w: 58, h: 84, hand: "右", birthplace: "長野県", hobby: "登山", skill: "肺活量が大きい", favorite: "ドライブ", cv: "平山笑美" },
+      { id: 38, name: "木下ひなた", kana: "きのしたひなた", type: "Angel", age: "14歳", birthday: "07/04", zodiac: "蟹座", blood: "O型", height: "146cm", weight: "39.5kg", b: 74, w: 55, h: 78, hand: "右", birthplace: "北海道", hobby: "ガーデニング", skill: "天気を当てること", favorite: "おばあちゃん", cv: "田村奈央" },
+      { id: 39, name: "桜守歌織", kana: "さくらもりかおり", type: "Angel", age: "23歳", birthday: "03/27", zodiac: "牡羊座", blood: "O型", height: "165cm", weight: "47kg", b: 88, w: 58, h: 85, hand: "右", birthplace: "東京都", hobby: "乗馬", skill: "合唱、ゴルフ", favorite: "子ども、洋菓子", cv: "香里有佐" },
+      { id: 40, name: "篠宮可憐", kana: "しのみやかれん", type: "Angel", age: "16歳", birthday: "08/27", zodiac: "乙女座", blood: "AB型", height: "159cm", weight: "48kg", b: 90, w: 59, h: 90, hand: "右", birthplace: "東京都", hobby: "アロマテラピー", skill: "ポーカーフェイス", favorite: "お風呂", cv: "近藤唯" },
+      { id: 41, name: "島原エレナ", kana: "しまばらえれな", type: "Angel", age: "17歳", birthday: "10/26", zodiac: "蠍座", blood: "B型", height: "160cm", weight: "47kg", b: 85, w: 58, h: 86, hand: "右", birthplace: "ブラジル", hobby: "パーティー", skill: "サンバを踊ること", favorite: "みんなで騒ぐこと", cv: "角元明日香" },
+      { id: 42, name: "高槻やよい", kana: "たかつきやよい", type: "Angel", age: "14歳", birthday: "03/25", zodiac: "牡羊座", blood: "O型", height: "145cm", weight: "37kg", b: 74, w: 54, h: 78, hand: "右", birthplace: "埼玉県", hobby: "オセロ、野球", skill: "節約、家庭菜園", favorite: "家族", cv: "仁後真耶子" },
+      { id: 43, name: "野々原茜", kana: "のはらあかね", type: "Angel", age: "16歳", birthday: "12/03", zodiac: "射手座", blood: "AB型", height: "150cm", weight: "42kg", b: 80, w: 58, h: 79, hand: "左", birthplace: "埼玉県", hobby: "スキップ", skill: "インラインスケート", favorite: "プリン", cv: "小笠原早紀" },
+      { id: 44, name: "豊川風花", kana: "とよかわふうか", type: "Angel", age: "22歳", birthday: "09/02", zodiac: "乙女座", blood: "O型", height: "162cm", weight: "51kg", b: 93, w: 63, h: 91, hand: "右", birthplace: "千葉県", hobby: "献血", skill: "息を止めること、注射", favorite: "猫", cv: "末柄里恵" },
+      { id: 45, name: "箱崎星梨花", kana: "はこざきせりか", type: "Angel", age: "13歳", birthday: "02/20", zodiac: "魚座", blood: "O型", height: "146cm", weight: "37kg", b: 74, w: 54, h: 76, hand: "右", birthplace: "東京都", hobby: "バイオリン", skill: "アジリティのハンドラー", favorite: "紅茶、クッキー", cv: "麻倉もも" },
+      { id: 46, name: "馬場このみ", kana: "ばばこのみ", type: "Angel", age: "24歳", birthday: "06/12", zodiac: "双子座", blood: "A型", height: "143cm", weight: "37kg", b: 75, w: 55, h: 79, hand: "右", birthplace: "山口県", hobby: "北米ドラマ鑑賞", skill: "麻雀", favorite: "日本酒", cv: "髙橋ミナミ" },
+      { id: 47, name: "双海亜美", kana: "ふたみあみ", type: "Angel", age: "13歳", birthday: "05/22", zodiac: "双子座", blood: "B型", height: "158cm", weight: "42kg", b: 78, w: 55, h: 77, hand: "右", birthplace: "東京都", hobby: "メール、エコ", skill: "モノマネ", favorite: "遊ぶこと", cv: "下田麻美" },
+      { id: 48, name: "双海真美", kana: "ふたみまみ", type: "Angel", age: "13歳", birthday: "05/22", zodiac: "双子座", blood: "B型", height: "158cm", weight: "42kg", b: 78, w: 55, h: 77, hand: "左", birthplace: "東京都", hobby: "メール、ぼんさい", skill: "モノマネ", favorite: "遊ぶこと", cv: "下田麻美" },
+      { id: 49, name: "星井美希", kana: "ほしいみき", type: "Angel", age: "15歳", birthday: "11/23", zodiac: "射手座", blood: "B型", height: "161cm", weight: "45kg", b: 86, w: 55, h: 83, hand: "右", birthplace: "神奈川県", hobby: "友達とおしゃべり、ネイルアート", skill: "寝ること", favorite: "おにぎり、いちごババロア", cv: "長谷川明子" },
+      { id: 50, name: "三浦あずさ", kana: "みうらあずさ", type: "Angel", age: "21歳", birthday: "07/19", zodiac: "蟹座", blood: "O型", height: "168cm", weight: "48kg", b: 91, w: 59, h: 86, hand: "右", birthplace: "千葉県", hobby: "犬の散歩", skill: "占い", favorite: "カフェ巡り", cv: "たかはし智秋" },
+      { id: 51, name: "宮尾美也", kana: "みやおみや", type: "Angel", age: "17歳", birthday: "04/24", zodiac: "牡牛座", blood: "O型", height: "156cm", weight: "46kg", b: 84, w: 58, h: 83, hand: "右", birthplace: "東京都", hobby: "囲碁、将棋", skill: "視力が高い", favorite: "サンドイッチ", cv: "桐谷蝶々" },
+      { id: 52, name: "望月杏奈", kana: "もちづきあんな", type: "Angel", age: "14歳", birthday: "05/31", zodiac: "双子座", blood: "AB型", height: "152cm", weight: "41kg", b: 78, w: 53, h: 79, hand: "右", birthplace: "神奈川県", hobby: "オンラインゲーム", skill: "タイピング", favorite: "かわいいもの", cv: "夏川椎菜" }
+    ];
+    // 野々原茜の読みを正確に修正（ののはらあかね）
+    IDOLS.find(i => i.id === 43).kana = "ののはらあかね";
+
+    // =========================================================================
+    // 2. 13項目のヒント定義（おすすめ開示順）
+    // =========================================================================
+    const HINT_DEFS = [
+      { key: "type", label: "タイプ", icon: "fa-sparkles", getValue: i => i.type },
+      { key: "blood", label: "血液型", icon: "fa-droplet", getValue: i => i.blood },
+      { key: "hand", label: "利き手", icon: "fa-hand", getValue: i => `${i.hand}利き` },
+      { key: "zodiac", label: "星座", icon: "fa-moon", getValue: i => i.zodiac },
+      { key: "age", label: "年齢", icon: "fa-cake-candles", getValue: i => i.age },
+      { key: "body", label: "身長・体重", icon: "fa-ruler-vertical", getValue: i => `${i.height} / ${i.weight}` },
+      { key: "threesize", label: "スリーサイズ", icon: "fa-shirt", getValue: i => `B${i.b} / W${i.w} / H${i.h}` },
+      { key: "birthplace", label: "出身地", icon: "fa-location-dot", getValue: i => i.birthplace },
+      { key: "birthday", label: "誕生日", icon: "fa-calendar-day", getValue: i => i.birthday },
+      { key: "hobby", label: "趣味", icon: "fa-heart", getValue: i => i.hobby },
+      { key: "skill", label: "特技", icon: "fa-star", getValue: i => i.skill },
+      { key: "favorite", label: "好きなもの", icon: "fa-thumbs-up", getValue: i => i.favorite },
+      { key: "cv", label: "CV（声優）", icon: "fa-microphone", getValue: i => i.cv }
+    ];
+
+    // 属性スタイル定義
+    const TYPE_STYLES = {
+      Princess: { bg: "bg-princess", text: "text-princess", lightBg: "bg-pink-50", border: "border-pink-200", hex: "#FF2366" },
+      Fairy: { bg: "bg-fairy", text: "text-fairy", lightBg: "bg-blue-50", border: "border-blue-200", hex: "#1E78FF" },
+      Angel: { bg: "bg-angel", text: "text-amber-600", lightBg: "bg-amber-50", border: "border-amber-200", hex: "#F5A623" }
+    };
+
+    // ランク判定関数
+    function getRankInfo(revealedCount, isGiveUp = false) {
+      if (isGiveUp) {
+        return {
+          rank: "-",
+          title: "ギブアップ",
+          basePoints: 0,
+          badgeClass: "bg-gradient-to-br from-stone-400 to-stone-600 text-white border-stone-300",
+          pillClass: "bg-stone-100 text-stone-600"
+        };
+      }
+      if (revealedCount <= 2) {
+        return {
+          rank: "SS",
+          title: "伝説のプロデューサー",
+          basePoints: 1000,
+          badgeClass: "bg-gradient-to-br from-amber-400 via-yellow-500 to-amber-600 text-white border-amber-200",
+          pillClass: "bg-amber-100 text-amber-800"
+        };
+      }
+      if (revealedCount <= 4) {
+        return {
+          rank: "S",
+          title: "敏腕プロデューサー",
+          basePoints: 800,
+          badgeClass: "bg-gradient-to-br from-pink-500 to-rose-600 text-white border-pink-200",
+          pillClass: "bg-pink-100 text-pink-800"
+        };
+      }
+      if (revealedCount <= 6) {
+        return {
+          rank: "A",
+          title: "一人前プロデューサー",
+          basePoints: 600,
+          badgeClass: "bg-gradient-to-br from-blue-500 to-indigo-600 text-white border-blue-200",
+          pillClass: "bg-blue-100 text-blue-800"
+        };
+      }
+      if (revealedCount <= 9) {
+        return {
+          rank: "B",
+          title: "中堅プロデューサー",
+          basePoints: 400,
+          badgeClass: "bg-gradient-to-br from-emerald-500 to-teal-600 text-white border-emerald-200",
+          pillClass: "bg-emerald-100 text-emerald-800"
+        };
+      }
+      if (revealedCount <= 12) {
+        return {
+          rank: "C",
+          title: "新人プロデューサー",
+          basePoints: 200,
+          badgeClass: "bg-gradient-to-br from-purple-500 to-violet-600 text-white border-purple-200",
+          pillClass: "bg-purple-100 text-purple-800"
+        };
+      }
+      return {
+        rank: "D",
+        title: "見習いプロデューサー・全開示クリア",
+        basePoints: 100,
+        badgeClass: "bg-gradient-to-br from-stone-500 to-stone-700 text-white border-stone-300",
+        pillClass: "bg-stone-200 text-stone-700"
+      };
+    }
+
+    // 5問チャレンジ総合ランク判定（最大5000pt）
+    function getChallengeFinalRank(totalScore) {
+      if (totalScore >= 4200) return getRankInfo(1);
+      if (totalScore >= 3400) return getRankInfo(3);
+      if (totalScore >= 2500) return getRankInfo(5);
+      if (totalScore >= 1600) return getRankInfo(8);
+      if (totalScore >= 800) return getRankInfo(11);
+      return getRankInfo(13);
+    }
+
+    // =========================================================================
+    // 3. ゲーム状態管理
+    // =========================================================================
+    const state = {
+      mode: "free", // "free" | "challenge"
+      score: 0,
+      correctCount: 0,
+      streak: 0,
+      usedIdolIds: new Set(),
+
+      // 現在の問題状態
+      currentIdol: null,
+      revealedKeys: new Set(),
+      wrongIdolIds: new Set(),
+      wrongCount: 0,
+      selectedIdolId: null,
+      isRoundOver: false,
+
+      // フィルター
+      searchQuery: "",
+      typeFilter: "ALL",
+
+      // 5問チャレンジ用
+      challengeQueue: [],
+      challengeIndex: 0,
+      challengeResults: [],
+
+      // 成績履歴
+      history: []
+    };
+
+    const STORAGE_KEY = "mltd_idol_quiz_history_v1";
+
+    // ローカルストレージから履歴読み込み
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) state.history = parsed;
+        }
+      } catch (e) {
+        console.warn("履歴の読み込みに失敗しました:", e);
+      }
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history.slice(0, 100)));
+      } catch (e) {
+        console.warn("履歴の保存に失敗しました:", e);
+      }
+    }
+
+    // カタカナをひらがなに変換（検索用）
+    function toHiragana(str) {
+      return str.replace(/[\u30a1-\u30f6]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+    }
+
+    // 配列シャッフル
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // =========================================================================
+    // 4. ゲーム進行ロジック
+    // =========================================================================
+    function switchMode(newMode) {
+      if (newMode === "challenge") {
+        startChallengeMode();
+      } else {
+        state.mode = "free";
+        updateModeButtons();
+        startNewRound();
+      }
+    }
+
+    function startChallengeMode() {
+      state.mode = "challenge";
+      state.challengeQueue = shuffleArray(IDOLS).slice(0, 5);
+      state.challengeIndex = 0;
+      state.challengeResults = [];
+      closeModal("challenge-summary-modal");
+      updateModeButtons();
+      startNewRound();
+    }
+
+    function pickNextIdol() {
+      if (state.mode === "challenge") {
+        return state.challengeQueue[state.challengeIndex];
+      }
+      // フリーモード：未出題アイドルからランダム
+      let remaining = IDOLS.filter(i => !state.usedIdolIds.has(i.id));
+      if (remaining.length === 0) {
+        state.usedIdolIds.clear();
+        remaining = [...IDOLS];
+      }
+      const chosen = remaining[Math.floor(Math.random() * remaining.length)];
+      state.usedIdolIds.add(chosen.id);
+      return chosen;
+    }
+
+    function startNewRound() {
+      state.currentIdol = pickNextIdol();
+      state.revealedKeys = new Set(["type"]); // デフォルトで「タイプ」を初期開示
+      state.wrongIdolIds = new Set();
+      state.wrongCount = 0;
+      state.selectedIdolId = null;
+      state.isRoundOver = false;
+
+      // UIリセット
+      document.getElementById("result-panel").classList.add("hidden");
+      document.getElementById("feedback-banner").classList.add("hidden");
+      document.getElementById("play-controls").classList.remove("hidden");
+      document.getElementById("idol-search").value = "";
+      state.searchQuery = "";
+      document.getElementById("btn-clear-search").classList.add("hidden");
+      setTypeFilter("ALL");
+
+      renderHints();
+      renderCandidates();
+      updateHeaderStats();
+      updateRankBanner();
+      updateSelectedDisplay();
+    }
+
+    function revealHint(key) {
+      if (state.isRoundOver || state.revealedKeys.has(key)) return;
+      state.revealedKeys.add(key);
+
+      // 該当カードだけフリップ
+      const cardEl = document.getElementById(`hint-card-${key}`);
+      if (cardEl) cardEl.classList.add("revealed");
+
+      updateRankBanner();
+    }
+
+    function revealNextRecommended() {
+      if (state.isRoundOver) return;
+      const nextDef = HINT_DEFS.find(h => !state.revealedKeys.has(h.key));
+      if (nextDef) {
+        revealHint(nextDef.key);
+      }
+    }
+
+    function revealAllHints() {
+      if (state.isRoundOver) return;
+      HINT_DEFS.forEach(h => {
+        if (!state.revealedKeys.has(h.key)) {
+          state.revealedKeys.add(h.key);
+          const cardEl = document.getElementById(`hint-card-${h.key}`);
+          if (cardEl) cardEl.classList.add("revealed");
+        }
+      });
+      updateRankBanner();
+    }
+
+    function selectCandidate(idolId) {
+      if (state.isRoundOver || state.wrongIdolIds.has(idolId)) return;
+      state.selectedIdolId = idolId;
+      renderCandidates();
+      updateSelectedDisplay();
+    }
+
+    function submitAnswer() {
+      if (state.isRoundOver || !state.selectedIdolId) return;
+      const chosenIdol = IDOLS.find(i => i.id === state.selectedIdolId);
+      if (!chosenIdol) return;
+
+      if (chosenIdol.id === state.currentIdol.id) {
+        handleCorrect();
+      } else {
+        handleWrong(chosenIdol);
+      }
+    }
+
+    function handleWrong(chosenIdol) {
+      state.wrongIdolIds.add(chosenIdol.id);
+      state.wrongCount++;
+      state.selectedIdolId = null;
+
+      const banner = document.getElementById("feedback-banner");
+      const msg = document.getElementById("feedback-message");
+      msg.textContent = `残念！「${chosenIdol.name}」ではありません。（誤答 ${state.wrongCount}回目）`;
+      banner.classList.remove("hidden");
+      banner.classList.remove("animate-shake");
+      void banner.offsetWidth; // リフローでアニメーション再実行
+      banner.classList.add("animate-shake");
+
+      renderCandidates();
+      updateSelectedDisplay();
+      updateRankBanner();
+    }
+
+    function handleCorrect() {
+      state.isRoundOver = true;
+      const revealedCount = state.revealedKeys.size;
+      const rankInfo = getRankInfo(revealedCount, false);
+      const earnedPoints = Math.max(10, rankInfo.basePoints - state.wrongCount * 50);
+
+      state.score += earnedPoints;
+      state.correctCount++;
+      state.streak++;
+
+      recordResult(rankInfo, earnedPoints, revealedCount, false);
+      showResultPanel(rankInfo, earnedPoints, revealedCount, false);
+      launchConfetti(TYPE_STYLES[state.currentIdol.type].hex);
+    }
+
+    function giveUp() {
+      if (state.isRoundOver) return;
+      state.isRoundOver = true;
+      state.streak = 0;
+
+      // 全ヒント開示
+      HINT_DEFS.forEach(h => {
+        state.revealedKeys.add(h.key);
+        const cardEl = document.getElementById(`hint-card-${h.key}`);
+        if (cardEl) cardEl.classList.add("revealed");
+      });
+
+      const rankInfo = getRankInfo(13, true);
+      recordResult(rankInfo, 0, 13, true);
+      showResultPanel(rankInfo, 0, 13, true);
+    }
+
+    function recordResult(rankInfo, points, revealedCount, isGiveUp) {
+      const entry = {
+        idolName: state.currentIdol.name,
+        idolType: state.currentIdol.type,
+        rank: rankInfo.rank,
+        title: rankInfo.title,
+        points,
+        revealedCount,
+        wrongCount: state.wrongCount,
+        isGiveUp,
+        mode: state.mode,
+        timestamp: new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })
+      };
+
+      state.history.unshift(entry);
+      saveHistory();
+
+      if (state.mode === "challenge") {
+        state.challengeResults.push(entry);
+      }
+      updateHeaderStats();
+    }
+
+    function nextQuestion() {
+      if (state.mode === "challenge") {
+        state.challengeIndex++;
+        if (state.challengeIndex >= 5) {
+          showChallengeSummary();
+          return;
+        }
+      }
+      startNewRound();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // =========================================================================
+    // 5. UIレンダリング
+    // =========================================================================
+    function updateModeButtons() {
+      const btnFree = document.getElementById("btn-mode-free");
+      const btnChallenge = document.getElementById("btn-mode-challenge");
+      if (state.mode === "free") {
+        btnFree.className = "px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-stone-900 shadow-xs";
+        btnChallenge.className = "px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-stone-500 hover:text-stone-800";
+      } else {
+        btnFree.className = "px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-stone-500 hover:text-stone-800";
+        btnChallenge.className = "px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-amber-600 shadow-xs";
+      }
+    }
+
+    function updateHeaderStats() {
+      document.getElementById("stat-score").textContent = state.score.toLocaleString();
+      document.getElementById("stat-correct").textContent = state.correctCount;
+      document.getElementById("stat-streak").textContent = state.streak;
+
+      const progressEl = document.getElementById("stat-progress");
+      if (state.mode === "challenge") {
+        progressEl.textContent = `5問チャレンジ: 第 ${Math.min(state.challengeIndex + 1, 5)} / 5 問`;
+      } else {
+        progressEl.textContent = `出題済み: ${state.usedIdolIds.size} / 52人`;
+      }
+    }
+
+    function updateRankBanner() {
+      const count = state.revealedKeys.size;
+      const info = getRankInfo(count, false);
+      const expectedPoints = Math.max(10, info.basePoints - state.wrongCount * 50);
+
+      const badge = document.getElementById("current-rank-badge");
+      badge.className = `w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex flex-col items-center justify-center shadow-md shrink-0 transition-all duration-300 border-2 ${info.badgeClass}`;
+      document.getElementById("current-rank-letter").textContent = info.rank;
+
+      const titleEl = document.getElementById("current-rank-title");
+      titleEl.textContent = info.title;
+      titleEl.className = `text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full ${info.pillClass}`;
+
+      document.getElementById("revealed-count-text").textContent = count;
+      document.getElementById("expected-points-text").textContent = expectedPoints;
+
+      const wrongWrap = document.getElementById("wrong-count-wrapper");
+      if (state.wrongCount > 0) {
+        wrongWrap.classList.remove("hidden");
+        document.getElementById("wrong-count-text").textContent = state.wrongCount;
+      } else {
+        wrongWrap.classList.add("hidden");
+      }
+
+      // すべて開示済みならボタン無効化
+      const allOpened = count >= HINT_DEFS.length;
+      document.getElementById("btn-next-hint").disabled = allOpened;
+      document.getElementById("btn-next-hint").classList.toggle("opacity-50", allOpened);
+      document.getElementById("btn-reveal-all").disabled = allOpened;
+      document.getElementById("btn-reveal-all").classList.toggle("opacity-50", allOpened);
+    }
+
+    function renderHints() {
+      const grid = document.getElementById("hints-grid");
+      const idol = state.currentIdol;
+      grid.innerHTML = "";
+
+      HINT_DEFS.forEach((def, idx) => {
+        const isRevealed = state.revealedKeys.has(def.key);
+        const val = def.getValue(idol);
+
+        // タイプカードは属性カラーで強調
+        let valueHtml = `<div class="font-rounded font-bold text-stone-800 text-xs sm:text-sm leading-snug break-words text-center px-1">${val}</div>`;
+        let backBg = "bg-white border-2 border-amber-200/90";
+
+        if (def.key === "type") {
+          const st = TYPE_STYLES[idol.type];
+          valueHtml = `<span class="px-3 py-1 rounded-full text-xs sm:text-sm font-black text-white ${st.bg} shadow-xs">${idol.type}</span>`;
+          backBg = `${st.lightBg} border-2 ${st.border}`;
+        }
+
+        const card = document.createElement("div");
+        card.id = `hint-card-${def.key}`;
+        card.className = `hint-card-container h-24 sm:h-28 cursor-pointer select-none ${isRevealed ? "revealed" : ""}`;
+        card.onclick = () => revealHint(def.key);
+
+        card.innerHTML = `
+          <div class="hint-card-inner">
+            <!-- 表面（未開示） -->
+            <div class="hint-card-face hint-card-front flex flex-col items-center justify-center p-2 text-center">
+              <span class="text-[10px] font-bold text-stone-400 mb-0.5">#${idx + 1}</span>
+              <div class="flex items-center gap-1.5 text-stone-600 font-bold text-xs sm:text-sm">
+                <i class="fa-solid ${def.icon} text-amber-400"></i>
+                <span>${def.label}</span>
+              </div>
+              <span class="mt-1.5 text-[10px] font-bold text-amber-600/80 bg-amber-50 px-2 py-0.5 rounded-full">クリックで開示</span>
+            </div>
+            <!-- 裏面（開示済み） -->
+            <div class="hint-card-face hint-card-back ${backBg} shadow-xs flex flex-col items-center justify-center p-2 text-center">
+              <div class="text-[10px] font-bold text-stone-400 flex items-center gap-1 mb-1">
+                <i class="fa-solid ${def.icon}"></i>
+                <span>${def.label}</span>
+              </div>
+              ${valueHtml}
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function setTypeFilter(type) {
+      state.typeFilter = type;
+      document.querySelectorAll(".filter-btn").forEach(btn => {
+        const f = btn.dataset.filter;
+        const active = f === type;
+        if (f === "ALL") {
+          btn.className = active
+            ? "filter-btn py-1.5 rounded-lg text-xs font-bold border transition-all bg-stone-800 text-white border-stone-800"
+            : "filter-btn py-1.5 rounded-lg text-xs font-bold border transition-all bg-white text-stone-600 border-stone-200 hover:bg-stone-50";
+        } else if (f === "Princess") {
+          btn.className = active
+            ? "filter-btn py-1.5 rounded-lg text-xs font-bold border transition-all bg-princess text-white border-princess"
+            : "filter-btn py-1.5 rounded-lg text-xs font-bold border transition-all bg-pink-50/50 text-princess border-pink-200 hover:bg-pink-50";
+        } else if (f === "Fairy") {
+          btn.className = active
+            ? "filter-btn py-1.5 rounded-lg text-xs font-bold border transition-all bg-fairy text-white border-fairy"
+            : "filter-btn py-1.5 rounded-lg text-xs font-bold border transition-all bg-blue-50/50 text-fairy border-blue-200 hover:bg-blue-50";
+        } else if (f === "Angel") {
+          btn.className = active
+            ? "filter-btn py-1.5 rounded-lg text-xs font-bold border transition-all bg-angel text-white border-angel"
+            : "filter-btn py-1.5 rounded-lg text-xs font-bold border transition-all bg-amber-50/50 text-amber-600 border-amber-200 hover:bg-amber-50";
+        }
+      });
+      renderCandidates();
+    }
+
+    function clearSearch() {
+      const input = document.getElementById("idol-search");
+      input.value = "";
+      state.searchQuery = "";
+      document.getElementById("btn-clear-search").classList.add("hidden");
+      renderCandidates();
+      input.focus();
+    }
+
+    function renderCandidates() {
+      const container = document.getElementById("idol-candidates");
+      const q = toHiragana(state.searchQuery.trim().toLowerCase());
+
+      const filtered = IDOLS.filter(idol => {
+        if (state.typeFilter !== "ALL" && idol.type !== state.typeFilter) return false;
+        if (!q) return true;
+        return (
+          idol.name.toLowerCase().includes(q) ||
+          toHiragana(idol.name).toLowerCase().includes(q) ||
+          idol.kana.includes(q)
+        );
+      });
+
+      document.getElementById("candidate-count").textContent = `${filtered.length}人表示中`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="col-span-2 py-8 text-center text-xs text-stone-400">該当するアイドルが見つかりません</div>`;
+        return;
+      }
+
+      container.innerHTML = "";
+      filtered.forEach(idol => {
+        const isWrong = state.wrongIdolIds.has(idol.id);
+        const isSelected = state.selectedIdolId === idol.id;
+        const st = TYPE_STYLES[idol.type];
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.disabled = isWrong || state.isRoundOver;
+        btn.onclick = () => selectCandidate(idol.id);
+
+        let cls = "flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left transition-all text-xs sm:text-sm ";
+        if (isWrong) {
+          cls += "bg-stone-100 border-stone-200 text-stone-400 line-through opacity-55 cursor-not-allowed";
+        } else if (isSelected) {
+          cls += `${st.lightBg} border-2 ${st.border} ring-2 ring-offset-1 ring-amber-300 font-bold text-stone-900 shadow-xs`;
+        } else {
+          cls += "bg-white border-stone-200 hover:border-stone-400 hover:bg-stone-50 text-stone-700";
+        }
+        btn.className = cls;
+
+        btn.innerHTML = `
+          <span class="w-2.5 h-2.5 rounded-full shrink-0 ${isWrong ? "bg-stone-300" : st.bg}"></span>
+          <div class="truncate">
+            <div class="font-bold leading-tight truncate">${idol.name}</div>
+            <div class="text-[10px] text-stone-400 leading-tight truncate">${idol.kana}</div>
+          </div>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    function updateSelectedDisplay() {
+      const disp = document.getElementById("selected-idol-display");
+      const submitBtn = document.getElementById("btn-submit-answer");
+
+      if (state.selectedIdolId && !state.isRoundOver) {
+        const idol = IDOLS.find(i => i.id === state.selectedIdolId);
+        disp.textContent = idol ? idol.name : "未選択";
+        submitBtn.disabled = false;
+      } else {
+        disp.textContent = "未選択";
+        submitBtn.disabled = true;
+      }
+    }
+
+    function showResultPanel(rankInfo, earnedPoints, revealedCount, isGiveUp) {
+      const panel = document.getElementById("result-panel");
+      const idol = state.currentIdol;
+      const st = TYPE_STYLES[idol.type];
+
+      document.getElementById("play-controls").classList.add("hidden");
+      document.getElementById("feedback-banner").classList.add("hidden");
+      panel.classList.remove("hidden");
+
+      // スタンプ再アニメーション
+      const stamp = document.getElementById("result-stamp");
+      stamp.className = `w-20 h-20 rounded-2xl flex flex-col items-center justify-center shadow-md border-4 shrink-0 ${rankInfo.badgeClass}`;
+      void stamp.offsetWidth;
+      stamp.classList.add("animate-stamp");
+      document.getElementById("result-rank-letter").textContent = rankInfo.rank;
+
+      const statusLabel = document.getElementById("result-status-label");
+      if (isGiveUp) {
+        statusLabel.className = "text-xs sm:text-sm font-black tracking-wider uppercase text-rose-500 mb-0.5";
+        statusLabel.innerHTML = `<i class="fa-solid fa-flag mr-1"></i>ギブアップ… 正解はこちら！`;
+      } else {
+        statusLabel.className = "text-xs sm:text-sm font-black tracking-wider uppercase text-emerald-600 mb-0.5";
+        statusLabel.innerHTML = `<i class="fa-solid fa-sparkles mr-1"></i>正解！プロデュース大成功！`;
+      }
+
+      document.getElementById("result-idol-name").textContent = idol.name;
+      document.getElementById("result-idol-kana").textContent = idol.kana;
+      const typeBadge = document.getElementById("result-idol-type-badge");
+      typeBadge.textContent = idol.type;
+      typeBadge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold text-white ${st.bg}`;
+
+      document.getElementById("result-detail-text").textContent = isGiveUp
+        ? `開示ヒント: 13/13 ・ 獲得スコア: 0 pt`
+        : `開示ヒント: ${revealedCount}/13 ・ 獲得スコア: +${earnedPoints} pt（${rankInfo.title}）`;
+
+      const wrongNote = document.getElementById("result-wrong-note");
+      if (!isGiveUp && state.wrongCount >= 3) {
+        wrongNote.classList.remove("hidden");
+      } else {
+        wrongNote.classList.add("hidden");
+      }
+
+      // 次へボタンのラベル
+      const nextLabel = document.getElementById("btn-next-label");
+      if (state.mode === "challenge" && state.challengeIndex === 4) {
+        nextLabel.textContent = "5問チャレンジ結果を見る";
+      } else {
+        nextLabel.textContent = "次の問題へ";
+      }
+
+      // 全プロフィールカード生成
+      const grid = document.getElementById("result-profile-grid");
+      grid.innerHTML = "";
+      HINT_DEFS.forEach(def => {
+        const div = document.createElement("div");
+        div.className = "bg-white rounded-xl p-2.5 border border-stone-200/80 shadow-2xs";
+        div.innerHTML = `
+          <div class="text-[10px] font-bold text-stone-400 flex items-center gap-1 mb-0.5">
+            <i class="fa-solid ${def.icon} text-amber-400"></i>
+            <span>${def.label}</span>
+          </div>
+          <div class="font-bold text-stone-800 text-xs sm:text-sm break-words">${def.getValue(idol)}</div>
+        `;
+        grid.appendChild(div);
+      });
+
+      renderCandidates();
+      updateSelectedDisplay();
+      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function showChallengeSummary() {
+      const totalScore = state.challengeResults.reduce((acc, r) => acc + r.points, 0);
+      const finalRankInfo = getChallengeFinalRank(totalScore);
+
+      const badge = document.getElementById("challenge-final-rank-badge");
+      badge.className = `w-24 h-24 rounded-2xl flex flex-col items-center justify-center shadow-lg border-4 animate-stamp ${finalRankInfo.badgeClass}`;
+      document.getElementById("challenge-final-rank").textContent = finalRankInfo.rank;
+      document.getElementById("challenge-final-title").textContent = finalRankInfo.title;
+      document.getElementById("challenge-final-score").textContent = `${totalScore.toLocaleString()} pt`;
+
+      const list = document.getElementById("challenge-results-list");
+      list.innerHTML = "";
+      state.challengeResults.forEach((r, idx) => {
+        const st = TYPE_STYLES[r.idolType];
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between p-2.5 rounded-xl bg-stone-50 border border-stone-200/80 text-xs sm:text-sm";
+        row.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-stone-400">Q${idx + 1}</span>
+            <span class="w-2.5 h-2.5 rounded-full ${st.bg}"></span>
+            <span class="font-bold text-stone-800">${r.idolName}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-stone-500 text-xs">ヒント${r.revealedCount}/13</span>
+            <span class="font-rounded font-black px-2 py-0.5 rounded bg-white border border-stone-200 text-stone-800">${r.rank}</span>
+            <span class="font-bold text-pink-600 w-14 text-right">${r.points}pt</span>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+
+      openModal("challenge-summary-modal");
+      launchConfetti("#F5A623");
+    }
+
+    // =========================================================================
+    // 6. モーダル & 成績履歴
+    // =========================================================================
+    function openModal(id) {
+      if (id === "history-modal") renderHistoryModal();
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    function closeModalOnBackdrop(e, id) {
+      if (e.target.id === id) closeModal(id);
+    }
+
+    function renderHistoryModal() {
+      const counts = { SS: 0, S: 0, A: 0, B: 0, C: 0, D: 0 };
+      state.history.forEach(h => {
+        if (counts[h.rank] !== undefined) counts[h.rank]++;
+      });
+
+      const summaryEl = document.getElementById("history-rank-summary");
+      summaryEl.innerHTML = Object.entries(counts).map(([rk, cnt]) => `
+        <div class="bg-stone-50 border border-stone-200 rounded-xl py-2 text-center">
+          <div class="font-rounded font-black text-sm text-stone-700">${rk}</div>
+          <div class="text-xs font-bold text-stone-500">${cnt}</div>
+        </div>
+      `).join("");
+
+      const listEl = document.getElementById("history-list");
+      if (state.history.length === 0) {
+        listEl.innerHTML = `<div class="py-10 text-center text-sm text-stone-400">まだプレイ履歴がありません</div>`;
+        return;
+      }
+
+      listEl.innerHTML = state.history.map(h => {
+        const st = TYPE_STYLES[h.idolType] || TYPE_STYLES.Princess;
+        return `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-stone-50/80 border border-stone-200/70 text-xs sm:text-sm">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 ${st.bg}"></span>
+              <span class="font-bold text-stone-800 truncate">${h.idolName}</span>
+              <span class="text-[10px] text-stone-400 shrink-0">${h.timestamp}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xs text-stone-500">${h.isGiveUp ? "ギブアップ" : `ヒント${h.revealedCount}/13`}</span>
+              <span class="font-rounded font-black px-2 py-0.5 rounded bg-white border border-stone-200 text-stone-800">${h.rank}</span>
+              <span class="font-bold text-pink-600 w-12 text-right">${h.points}pt</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function clearHistory() {
+      state.history = [];
+      saveHistory();
+      renderHistoryModal();
+    }
+
+    // =========================================================================
+    // 7. 紙吹雪アニメーション
+    // =========================================================================
+    function launchConfetti(accentHex) {
+      const canvas = document.getElementById("confetti-canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = [accentHex, "#FF2366", "#1E78FF", "#F5A623", "#FFD700", "#FFFFFF"];
+      const particles = Array.from({ length: 85 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 140,
+        w: 6 + Math.random() * 7,
+        h: 4 + Math.random() * 5,
+        vx: (Math.random() - 0.5) * 4,
+        vy: 3 + Math.random() * 4.5,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.2,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        life: 1
+      }));
+
+      let frame = 0;
+      function tick() {
+        frame++;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          if (frame > 75) p.life -= 0.025;
+          if (p.life > 0 && p.y < canvas.height + 30) {
+            alive = true;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          }
+        });
+        if (alive && frame < 140) {
+          requestAnimationFrame(tick);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // =========================================================================
+    // 8. 初期化イベント
+    // =========================================================================
+    document.getElementById("idol-search").addEventListener("input", e => {
+      state.searchQuery = e.target.value;
+      document.getElementById("btn-clear-search").classList.toggle("hidden", !state.searchQuery);
+      renderCandidates();
+    });
+
+    window.addEventListener("load", () => {
+      loadHistory();
+      updateModeButtons();
+      startNewRound();
+    });
+  </script>
+</body>
+</html>
